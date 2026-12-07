@@ -305,7 +305,7 @@
 
 <script>
 "use strict";
-var APP_VERSION = "2.7";
+var APP_VERSION = "2.7.1";
 var KEY = "daria-energy-vessels";
 
 var CORES = [
@@ -1416,6 +1416,7 @@ var ITEMS = { bow:{n:"Бант",p:150,slot:"head"}, scarf:{n:"Шарф",p:200,sl
               hat:{n:"Шляпа мага",p:400,slot:"head"}, cape:{n:"Плащ",p:600,slot:"back"}, crown:{n:"Корона",p:900,slot:"head"} };
 var SKINS = { classic:{n:"Классика",p:0}, ice:{n:"Лёд",p:1200}, sakura:{n:"Сакура",p:1200}, shade:{n:"Тень",p:1200}, gold:{n:"Золото",p:1500} };
 var ABIL_PRICE = [0, 0, 500, 1200];          /* цена 2-го и 3-го уровня способности */
+var EVO_PRICE = 1000;                          /* следующая форма героя за искры: фиксированная цена, без коэффициента заработка */
 var TREAT_PRICE = 40, TREAT_XP = 20, TREAT_DAY = 1;
 var HERO_RATE = { phoenix:0.6, kitsune:0.8, panther:1.3 };   /* выравнивает темп: у Энергии плюсов в рутине больше всего, у Фокуса меньше всего */
 var CRIT_CHANCE = 0.08;
@@ -1718,8 +1719,11 @@ function wearItem(h, k) {
 }
 function shopTap(kind, key) {
   ensureGame();
-  var G = state.game, hid = activeHero(), h = state.heroes[hid], cost = 0, label = "";
-  if (kind === "item") {
+  var G = state.game, hid = activeHero(), h = state.heroes[hid], cost = 0, label = "", st = heroStage(hid);
+  if (kind === "evo") {
+    if (st >= STAGES.length - 1 || key !== String(st + 1)) return;   /* устаревшая кнопка после роста не покупает лишнее */
+    cost = EVO_PRICE; label = "форма «" + HEROES[hid].forms[st + 1] + "»";
+  } else if (kind === "item") {
     if (h.items.indexOf(key) >= 0) {
       var wi = h.wear.indexOf(key);
       if (wi >= 0) h.wear.splice(wi, 1); else wearItem(h, key);
@@ -1748,13 +1752,19 @@ function shopTap(kind, key) {
   ui.confirm = null;
   if (sparkBalance() < cost) { toast("Не хватает искр: нужно " + cost + " ✦"); render(); return; }
   state.spent = (state.spent || 0) + cost;
-  if (kind === "item") { h.items.push(key); wearItem(h, key); G.itemsGot++; }
+  var fx = [];
+  if (kind === "evo") {          /* опыт поднимается ровно до порога формы: дальше полоска роста идёт с нуля */
+    var m = {}; m[hid] = STAGES[st + 1].xp - h.xp;
+    evoFx(addHeroXp(m), fx);
+  }
+  else if (kind === "item") { h.items.push(key); wearItem(h, key); G.itemsGot++; }
   else if (kind === "skin") { h.skins.push(key); h.skin = key; }
   else if (kind === "abil") h.lvl++;
   else if (kind === "treat") G.treats++;
   pushLog("🛍 Лавка героя: " + label + " (−" + cost + " ✦)");
   snd("buy");
-  checkAchs(); save(); render();
+  checkAchs(fx); save(); render();
+  if (kind === "evo") { runFx(fx); return; }
   if (kind !== "treat") heroReact(kind === "abil" ? "Сила растёт!" : "Обновка! Мне идёт?");
 }
 function feedHero() {
@@ -1899,7 +1909,7 @@ function heroHTML() {
   s += '<div class="hsub">' + H.n + ' · ' + cur.n + ' · настроение: ' + MOOD_RU[heroMood(hid)] + '</div>';
   s += '<div class="hxp"><i style="width:' + pct + '%"></i></div>';
   s += '<div class="hxpt">' + (next
-    ? 'До формы «' + H.forms[st + 1] + '» ещё ' + (next.xp - h.xp) + ' опыта. Растёт от задач, которые заряжают ' + CORE_GEN[H.core] + '.'
+    ? 'До формы «' + H.forms[st + 1] + '» ещё ' + (next.xp - h.xp) + ' опыта. Растёт от задач, которые заряжают ' + CORE_GEN[H.core] + ', или сразу в лавке за ' + EVO_PRICE + ' ✦.'
     : 'Высшая форма. Опыт копится дальше: ' + h.xp + '.') + '</div>';
   s += '<div class="evo">' + STAGES.map(function(S, i){
     var got = i <= st, k = hid + '-' + i + '-' + h.skin;
@@ -1933,11 +1943,13 @@ function shopHTML(hid, h, st) {
     return shopBtn('skin', k, SKINS[k].n, price(SKINS[k].p), own, h.skin === k);
   }).join('') + '</div>';
   s += '<h3>Прокачка</h3><div class="sgrid">';
+  if (st >= STAGES.length - 1) s += '<button class="sbtn wear" disabled>Форма<small>высшая</small></button>';
+  else s += shopBtn('evo', String(st + 1), 'Форма «' + STAGES[st + 1].n + '»', EVO_PRICE, false, false);
   if (st < 1) s += '<button class="sbtn own" disabled>' + HEROES[hid].abil + '<small>после вылупления</small></button>';
   else if (h.lvl >= 3) s += '<button class="sbtn wear" disabled>' + HEROES[hid].abil + '<small>макс. уровень</small></button>';
   else s += shopBtn('abil', String(h.lvl + 1), 'Способность ур. ' + (h.lvl + 1), price(ABIL_PRICE[h.lvl + 1]), false, false);
   s += shopBtn('treat', 'x', 'Угощение', treatPrice(), false, false) + '</div>';
-  s += '<p class="shint">Первое касание спрашивает подтверждение, второе покупает. Угощение даёт +' + TREAT_XP + ' к росту, одно в день на героя. Цены подстроены под ваш заработок и пересчитываются по понедельникам.</p>';
+  s += '<p class="shint">Первое касание спрашивает подтверждение, второе покупает. Новая форма героя всегда стоит ' + EVO_PRICE + ' ✦ и даётся сразу, без ожидания опыта. Угощение даёт +' + TREAT_XP + ' к росту, одно в день на героя. Остальные цены подстроены под ваш заработок и пересчитываются по понедельникам.</p>';
   s += '</div>';
   return s;
 }
