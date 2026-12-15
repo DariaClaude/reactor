@@ -194,10 +194,10 @@
   .htab.on { border-color: rgba(var(--tg),0.6); background: rgba(var(--tg),0.10); box-shadow: 0 0 14px rgba(var(--tg),0.25); }
   .htab.on small { color: var(--tc); }
   .hslot { margin: 12px 0 0; height: 300px; position: relative; border-radius: 16px; overflow: hidden;
-           border: 1px solid rgba(var(--hg),0.28); box-shadow: 0 0 26px rgba(var(--hg),0.14); }
+           border: 1px solid rgba(var(--hg),0.5); box-shadow: 0 0 30px rgba(var(--hg),0.3); }
   .hstage { position: absolute; inset: 0; background: #1A1D3B; transition: background-color .4s; cursor: pointer; touch-action: pan-y; perspective: 700px;
             -webkit-tap-highlight-color: transparent; outline: none; }
-  .hstage::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 46px rgba(5,7,15,0.55); }
+  .hstage::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 40px rgba(5,7,15,0.26); }
   .hfig { position: absolute; top: -8px; left: 50%; width: 316px; height: 316px; margin-left: -158px;
           transition: transform .35s ease-out; transform-style: preserve-3d; }
   .hbody { position: absolute; inset: 0; transform-origin: 50% 82%; animation: hbreath 4.2s ease-in-out infinite;
@@ -224,7 +224,7 @@
   @keyframes hjump { 0% { transform: scale(1); } 25% { transform: translateY(2%) scale(1.04,.95); } 55% { transform: translateY(-7%) scale(.97,1.04); } 100% { transform: translateY(0) scale(1); } }
   .hsp { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
   .hsp i { position: absolute; bottom: -6px; border-radius: 50%; background: var(--hc); opacity: 0;
-           box-shadow: 0 0 6px var(--hc), 0 0 12px rgba(var(--hg),0.6); animation: hrise 5s linear infinite; }
+           box-shadow: 0 0 8px var(--hc), 0 0 16px rgba(var(--hg),0.8); animation: hrise 5s linear infinite; }
   @keyframes hrise { 0% { transform: translate(0,0); opacity: 0; } 12% { opacity: .9; } 70% { opacity: .55; }
                      100% { transform: translate(var(--w),-300px); opacity: 0; } }
   .hburst { position: absolute; left: 50%; top: 52%; width: 0; height: 0; pointer-events: none; z-index: 3; }
@@ -351,7 +351,7 @@
 
 <script>
 "use strict";
-var APP_VERSION = "2.9";
+var APP_VERSION = "2.9.1";
 var KEY = "daria-energy-vessels";
 
 var CORES = [
@@ -2088,7 +2088,7 @@ syncPull(true, dayTick);
       cut = stage.querySelector(".hcut"), tint = stage.querySelector(".htint"), back = stage.querySelector(".hback"),
       front = stage.querySelector(".hfront"), spk = stage.querySelector(".hsp"),
       bub = stage.querySelector(".hbub"), load = stage.querySelector(".hload");
-  var ART = "heroes/", ART_V = "?v=29";   /* heroes/phoenix-3.jpg, маска фигуры heroes/m/phoenix-3.png, вещи heroes/w/crown.png */
+  var ART = "heroes/", ART_V = "?v=291";   /* heroes/phoenix-3.jpg, маска фигуры heroes/m/phoenix-3.png, вещи heroes/w/crown.png */
   /* точки посадки вещей в % кадра: h голова [x, где сидит низ шляпы, ширина], e глаза [x, y, расстояние между зрачками],
      n шея [x, y, ширина], b плечи [x, y, ширина] */
   var ANCH = {
@@ -2135,9 +2135,9 @@ syncPull(true, dayTick);
   /* фоновые искры: постоянный лёгкий поток вверх */
   (function(){
     var s = "";
-    for (var i = 0; i < 18; i++) {
+    for (var i = 0; i < 28; i++) {
       var x = 8 + Math.random() * 84, d = (Math.random() * 6).toFixed(2), t = (3.8 + Math.random() * 3.4).toFixed(2),
-          z = (2 + Math.random() * 3.5).toFixed(1), w = (Math.random() * 30 - 15).toFixed(0);
+          z = (2.5 + Math.random() * 4).toFixed(1), w = (Math.random() * 30 - 15).toFixed(0);
       s += '<i style="left:' + x.toFixed(1) + '%;width:' + z + 'px;height:' + z + 'px;animation-delay:-' + d + 's;animation-duration:' + t + 's;--w:' + w + 'px"></i>';
     }
     spk.innerHTML = s;
