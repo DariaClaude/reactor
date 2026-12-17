@@ -269,6 +269,18 @@
   .hab b { color: var(--hc); }
   .hbtns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
   .hbtns .preset { padding: 8px 14px; font-size: 12.5px; min-height: 38px; }
+  .hhide { position: absolute; top: 8px; right: 8px; z-index: 5; min-height: 32px; padding: 6px 12px; border-radius: 16px;
+           border: 1px solid rgba(255,255,255,0.22); background: rgba(8,10,22,0.45); color: #fff; font: inherit;
+           font-size: 11.5px; font-weight: 700; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .hhide:hover { background: rgba(8,10,22,0.65); }
+  .hmini { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+  .hmpic { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; flex-shrink: 0; background: rgba(var(--hg),0.25);
+           box-shadow: 0 0 0 1px rgba(var(--hg),0.6), 0 0 12px rgba(var(--hg),0.35); }
+  .hmpic img { width: 100%; height: 100%; display: block; transform: scale(1.35); }
+  .hmt { flex: 1; min-width: 0; }
+  .hmt b { display: block; font-size: 13px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hmt .hxp { margin-top: 7px; }
+  .hmini .preset { padding: 8px 14px; font-size: 12.5px; min-height: 38px; flex-shrink: 0; }
   .preset.on { border-color: rgba(var(--hg),0.7); color: var(--hc); }
   .shop { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.06); }
   .shead { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; font-weight: 700; color: #C9D2E8; }
@@ -351,7 +363,7 @@
 
 <script>
 "use strict";
-var APP_VERSION = "2.9.1";
+var APP_VERSION = "2.9.2";
 var KEY = "daria-energy-vessels";
 
 var CORES = [
@@ -1229,8 +1241,6 @@ function render() {
          'Если закрыть весь план, к вечеру: &nbsp;⚡ '+parts[0]+' &nbsp;·&nbsp; 🜂 '+parts[1]+' &nbsp;·&nbsp; ◎ '+parts[2]+'</div>';
   }
 
-  h += heroHTML();
-
   h += '<div class="panel" style="margin-top:12px">';
   h += '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">';
   h += '<h2>ЗАДАЧИ</h2><span><button class="preset" onclick="buildPlan();save();render()">⟳ собрать день</button></span></div>';
@@ -1281,6 +1291,7 @@ function render() {
   h += '</div>';
 
   h += gameHTML();   /* квесты, босс и сундуки — под задачами, чтобы список был ближе */
+  h += heroHTML();   /* герой под задачами и квестами, чтобы не отвлекал (2.9.2) */
 
   if (doneToday.length) {
     h += '<div class="panel" style="margin-top:12px"><h2>ВЫПОЛНЕНО СЕГОДНЯ — '+doneToday.length+'</h2><div style="margin-top:6px">';
@@ -1832,6 +1843,8 @@ function feedHero() {
 }
 function pickHero(id) { prefs.active = id; savePrefs(); ui.confirm = null; render(); }
 function toggleSound() { prefs.sound = !soundOn(); savePrefs(); render(); snd("task"); }
+/* свернуть героя в строку: настройка экрана, хранится на устройстве */
+function toggleHeroMini() { prefs.heroMini = !prefs.heroMini; savePrefs(); ui.shop = false; ui.confirm = null; render(); }
 
 /* ── звуки (синтез, без файлов) ── */
 var AC = null, userTouched = false;
@@ -1945,13 +1958,20 @@ function heroHTML() {
   var G = state.game, hid = activeHero(), H = HEROES[hid], h = state.heroes[hid], st = heroStage(hid);
   var cur = STAGES[st], next = STAGES[st + 1];
   var pct = next ? Math.max(0, Math.min(100, Math.round((h.xp - cur.xp) / (next.xp - cur.xp) * 100))) : 100;
+  if (prefs.heroMini) {
+    var mk = hid + '-' + st + '-' + h.skin;
+    return '<div class="panel hmini" style="margin-top:12px;--hc:' + H.col + ';--hg:' + H.g + '">' +
+      '<span class="hmpic"><img id="evo-' + mk + '" alt=""' + (heroThumbs[mk] ? ' src="' + heroThumbs[mk] + '"' : '') + '></span>' +
+      '<div class="hmt"><b>' + H.forms[st] + '</b><div class="hxp"><i style="width:' + pct + '%"></i></div></div>' +
+      '<button class="preset" onclick="toggleHeroMini()">Показать</button></div>';
+  }
   var s = '<div class="panel hero" style="margin-top:12px;--hc:' + H.col + ';--hg:' + H.g + '">';
   s += '<div class="htabs">' + HERO_ORDER.map(function(id){
     var x = HEROES[id];
     return '<button class="htab' + (id === hid ? ' on' : '') + '" style="--tc:' + x.col + ';--tg:' + x.g + '" onclick="pickHero(\'' + id + '\')">' +
       '<i></i><span><b>' + x.short + '</b><small>' + STAGES[heroStage(id)].n + '</small></span></button>';
   }).join('') + '</div>';
-  s += '<div id="heroSlot" class="hslot"></div>';
+  s += '<div id="heroSlot" class="hslot"><button class="hhide" onclick="toggleHeroMini()" aria-label="Свернуть героя">Свернуть</button></div>';
   s += '<div class="hname">' + H.forms[st] + '</div>';
   s += '<div class="hsub">' + H.n + ' · ' + cur.n + ' · настроение: ' + MOOD_RU[heroMood(hid)] + '</div>';
   s += '<div class="hxp"><i style="width:' + pct + '%"></i></div>';
@@ -2088,7 +2108,7 @@ syncPull(true, dayTick);
       cut = stage.querySelector(".hcut"), tint = stage.querySelector(".htint"), back = stage.querySelector(".hback"),
       front = stage.querySelector(".hfront"), spk = stage.querySelector(".hsp"),
       bub = stage.querySelector(".hbub"), load = stage.querySelector(".hload");
-  var ART = "heroes/", ART_V = "?v=291";   /* heroes/phoenix-3.jpg, маска фигуры heroes/m/phoenix-3.png, вещи heroes/w/crown.png */
+  var ART = "heroes/", ART_V = "?v=292";   /* heroes/phoenix-3.jpg, маска фигуры heroes/m/phoenix-3.png, вещи heroes/w/crown.png */
   /* точки посадки вещей в % кадра: h голова [x, где сидит низ шляпы, ширина], e глаза [x, y, расстояние между зрачками],
      n шея [x, y, ширина], b плечи [x, y, ширина] */
   var ANCH = {
